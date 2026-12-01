@@ -1,0 +1,56 @@
+services:
+  db-usuarios:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: cine_usuarios
+      MYSQL_USER: ct_usuarios
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Crea el archivo .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Crea el archivo .env}
+    volumes:
+      - mysql-usuarios:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$${MYSQL_PASSWORD}\" mysql -h 127.0.0.1 -u ct_usuarios -D cine_usuarios -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 40s
+    restart: unless-stopped
+
+  usuarios:
+    build: ./usuarios
+    environment:
+      PORT: 8081
+      SPRING_PROFILES_ACTIVE: mysql
+      DB_URL: jdbc:mysql://db-usuarios:3306/cine_usuarios?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8
+      DB_USER: ct_usuarios
+      DB_PASSWORD: ${DB_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@duocuc.cl}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Crea el archivo .env}
+      KEYS_DIRECTORY: /app/data/keys
+    volumes:
+      - auth-keys:/app/data
+    depends_on:
+      db-usuarios:
+        condition: service_healthy
+    restart: unless-stopped
+    # Sin "ports": 8081 solo es accesible dentro de la red de Docker.
+
+  gateway:
+    build: ./gateway
+    environment:
+      PORT: 8080
+      USUARIOS_URL: http://usuarios:8081
+      # Microservicio de contenido (de tu compañero). Pon aquí su URL si corre en otro servidor/contenedor.
+      CONTENIDO_URL: ${CONTENIDO_URL:-http://contenido:8082}
+      # Microservicio de comunidad (naxo317). Ajustar puerto/host si es distinto.
+      COMUNIDAD_URL: ${COMUNIDAD_URL:-http://comunidad:8084}
+      FRONTEND_ORIGINS: ${FRONTEND_ORIGINS:?Crea el archivo .env}
+    ports:
+      - "${GATEWAY_PORT:-8080}:8080"
+    depends_on:
+      - usuarios
+    restart: unless-stopped
+
+volumes:
+  mysql-usuarios:
+  auth-keys:

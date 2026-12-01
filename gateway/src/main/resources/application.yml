@@ -1,0 +1,17 @@
+server:
+  port: ${PORT:8080}
+spring:
+  application:
+    name: gateway
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+app:
+  usuarios-url: ${USUARIOS_URL:http://localhost:8081}
+  # Microservicio de contenido (películas/obras) del equipo. entradas = compras (futuro)
+  contenido-url: ${CONTENIDO_URL:http://localhost:8082}
+  comunidad-url: ${COMUNIDAD_URL:http://localhost:8084}
+  entradas-url: ${ENTRADAS_URL:http://localhost:8083}
+  allowed-origins: ${FRONTEND_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}

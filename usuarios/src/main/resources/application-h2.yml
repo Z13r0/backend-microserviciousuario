@@ -1,0 +1,7 @@
+# Perfil de laboratorio: no requiere instalar MySQL.
+spring:
+  datasource:
+    url: jdbc:h2:file:./data/usuarios;DB_CLOSE_ON_EXIT=FALSE
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
